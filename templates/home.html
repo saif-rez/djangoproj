@@ -1,0 +1,176 @@
+
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Cabinet Médical | Accueil</title>
+
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: Arial, sans-serif;
+        }
+
+        body {
+            background-color: #f4f8fb;
+            color: #263746;
+        }
+
+        header {
+            background-color: white;
+            padding: 20px 8%;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.05);
+        }
+
+        .logo {
+            color: #168b83;
+            font-size: 24px;
+            font-weight: bold;
+        }
+
+        nav a {
+            text-decoration: none;
+            color: #263746;
+            margin-left: 25px;
+            font-weight: 500;
+        }
+
+        .hero {
+            padding: 100px 8%;
+            text-align: center;
+            background: linear-gradient(135deg, #e0f5f3, #f4f8fb);
+        }
+
+        .hero h1 {
+            font-size: 42px;
+            margin-bottom: 20px;
+            color: #176f70;
+        }
+
+        .hero p {
+            font-size: 18px;
+            color: #64748b;
+            margin-bottom: 30px;
+        }
+
+        .btn {
+            display: inline-block;
+            background-color: #168b83;
+            color: white;
+            padding: 14px 28px;
+            border-radius: 8px;
+            text-decoration: none;
+            font-weight: bold;
+        }
+
+        .services {
+            padding: 60px 8%;
+            text-align: center;
+        }
+
+        .services h2 {
+            margin-bottom: 35px;
+            font-size: 30px;
+        }
+
+        .cards {
+            display: flex;
+            justify-content: center;
+            gap: 25px;
+            flex-wrap: wrap;
+        }
+
+        .card {
+            background: white;
+            padding: 30px;
+            width: 280px;
+            border-radius: 12px;
+            box-shadow: 0 4px 15px rgba(0,0,0,0.05);
+        }
+
+        .card h3 {
+            color: #168b83;
+            margin-bottom: 12px;
+        }
+
+        footer {
+            background-color: #176f70;
+            color: white;
+            text-align: center;
+            padding: 22px;
+            margin-top: 50px;
+        }
+
+        @media (max-width: 600px) {
+            header {
+                flex-direction: column;
+                gap: 15px;
+            }
+
+            nav a {
+                margin: 0 8px;
+            }
+
+            .hero h1 {
+                font-size: 30px;
+            }
+        }
+    </style>
+</head>
+
+<body>
+
+    <header>
+        <div class="logo">MediCare</div>
+
+        <nav>
+            <a href="/">Accueil</a>
+            <a href="#services">Services</a>
+            <a href="/admin/">Administration</a>
+        </nav>
+    </header>
+
+    <section class="hero">
+        <h1>Votre santé, notre priorité</h1>
+
+        <p>
+            Bienvenue dans notre cabinet médical.
+            Prenez soin de votre santé avec une équipe professionnelle.
+        </p>
+
+        <a href="#services" class="btn">Découvrir nos services</a>
+    </section>
+
+    <section class="services" id="services">
+        <h2>Nos spécialités</h2>
+
+        <div class="cards">
+            <div class="card">
+                <h3>Cardiologie</h3>
+                <p>Suivi et soins spécialisés pour votre santé cardiaque.</p>
+            </div>
+
+            <div class="card">
+                <h3>Dermatologie</h3>
+                <p>Diagnostic et traitement des problèmes de peau.</p>
+            </div>
+
+            <div class="card">
+                <h3>Pédiatrie</h3>
+                <p>Soins et suivi médical adaptés aux enfants.</p>
+            </div>
+        </div>
+    </section>
+
+    <footer>
+        <p>© 2026 MediCare - Cabinet Médical. Tous droits réservés.</p>
+    </footer>
+
+</body>
+</html>
