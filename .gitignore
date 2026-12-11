@@ -1,0 +1,15 @@
+# Fichiers Python compilés (régénérés automatiquement)
+__pycache__/
+*.py[cod]
+
+# Environnements virtuels
+env/
+.venv/
+
+# Fichiers uploadés (ordonnances PDF : données médicales, à ne pas publier)
+media/
+
+# Éditeur
+.vscode/
+
+# Remarque : db.sqlite3 reste suivi volontairement (données de test pour la validation)

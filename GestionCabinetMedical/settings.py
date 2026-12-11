@@ -64,6 +64,8 @@ TEMPLATES = [
                 'django.template.context_processors.request',
                 'django.contrib.auth.context_processors.auth',
                 'django.contrib.messages.context_processors.messages',
+                # is_patient / is_doctor dans tous les templates
+                'AccountApp.context_processors.user_roles',
             ],
         },
     },
@@ -105,9 +107,12 @@ AUTH_PASSWORD_VALIDATORS = [
 # Internationalization
 # https://docs.djangoproject.com/en/5.2/topics/i18n/
 
-LANGUAGE_CODE = 'en-us'
+# 'fr' : messages d'erreur des formulaires et de l'admin en français
+LANGUAGE_CODE = 'fr'
 
-TIME_ZONE = 'UTC'
+# Fuseau du cabinet : les horaires saisis et affichés sont en heure de Tunis
+# (la base continue de stocker les dates en UTC car USE_TZ = True).
+TIME_ZONE = 'Africa/Tunis'
 
 USE_I18N = True
 
@@ -118,12 +123,19 @@ USE_TZ = True
 # https://docs.djangoproject.com/en/5.2/howto/static-files/
 
 STATIC_URL = 'static/'
+# Dossier des fichiers statiques communs au projet (CSS, JS, images)
+STATICFILES_DIRS = [BASE_DIR / 'static']
 
 # Default primary key field type
 # https://docs.djangoproject.com/en/5.2/ref/settings/#default-auto-field
 
 DEFAULT_AUTO_FIELD = 'django.db.models.BigAutoField'
 AUTH_USER_MODEL = 'AccountApp.User'
+
+# Authentification (noms d'URL définis dans AccountApp/urls.py)
+LOGIN_URL = 'login'               # page où @login_required renvoie les visiteurs
+LOGIN_REDIRECT_URL = 'dashboard'  # après connexion : redirection selon le rôle
+LOGOUT_REDIRECT_URL = 'home'      # après déconnexion : retour à l'accueil
 import os
 
 MEDIA_URL = '/media/'

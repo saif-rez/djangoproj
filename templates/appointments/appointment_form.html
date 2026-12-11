@@ -1,0 +1,80 @@
+{% extends 'base.html' %}
+
+{% block title %}Prendre rendez-vous{% endblock %}
+
+{% block content %}
+<section class="page-hero">
+    <div class="container">
+        <nav class="breadcrumb" aria-label="Fil d'Ariane">
+            <a href="{% url 'patient_dashboard' %}">Mon espace</a> <span aria-hidden="true">/</span>
+            <a href="{% url 'appointment_list' %}">Mes rendez-vous</a> <span aria-hidden="true">/</span>
+            <span aria-current="page">Nouveau</span>
+        </nav>
+        <p class="eyebrow">Réservation</p>
+        <h1 class="page-title">Prendre rendez-vous</h1>
+        <p class="page-intro">Choisissez un médecin et un jour, puis un créneau libre de 30 minutes.</p>
+    </div>
+</section>
+
+<section class="section section-tight">
+    <div class="container booking">
+
+        <!-- Étape 1 (GET) : médecin + jour → affiche les créneaux libres -->
+        <form method="get" action="{% url 'appointment_create' %}" class="panel form booking-step" data-autosubmit>
+            <h2><span class="step-num">1</span> Médecin et jour</h2>
+            <div class="form-grid">
+                {% include 'partials/form_field.html' with field=form.doctor %}
+                {% include 'partials/form_field.html' with field=form.day %}
+            </div>
+            <button type="submit" class="btn btn-outline js-hide">Voir les créneaux disponibles</button>
+        </form>
+
+        <!-- Étape 2 (POST) : créneau + motif → enregistre le rendez-vous -->
+        {% if doctor and day %}
+            <form method="post" action="{% url 'appointment_create' %}" class="panel form booking-step">
+                {% csrf_token %}
+                <input type="hidden" name="doctor" value="{{ doctor.pk }}">
+                <input type="hidden" name="day" value="{{ day|date:'Y-m-d' }}">
+
+                <h2><span class="step-num">2</span> Créneau et motif</h2>
+                <p class="muted booking-summary">
+                    Dr {{ doctor.first_name }} {{ doctor.last_name }} — {{ day|date:"l j F Y" }}
+                </p>
+
+                {% if form.non_field_errors %}
+                    <div class="alert alert-error" role="alert">{% for e in form.non_field_errors %}{{ e }} {% endfor %}</div>
+                {% endif %}
+
+                <fieldset class="form-field{% if form.slot.errors %} has-error{% endif %}">
+                    <legend class="label">Créneau <span class="required" aria-hidden="true">*</span></legend>
+                    {% if slots %}
+                        <div class="slot-grid">
+                            {% for slot in slots %}
+                                {% with value=slot|time:"H:i" %}
+                                    <label class="slot">
+                                        <input type="radio" name="slot" value="{{ value }}"{% if value == selected_slot %} checked{% endif %} required>
+                                        <span>{{ value }}</span>
+                                    </label>
+                                {% endwith %}
+                            {% endfor %}
+                        </div>
+                    {% else %}
+                        <p class="empty-slots">
+                            Aucun créneau libre ce jour-là (cabinet fermé le dimanche, journée complète ou passée).
+                            Essayez un autre jour.
+                        </p>
+                    {% endif %}
+                    {% for error in form.slot.errors %}<small class="field-error">{{ error }}</small>{% endfor %}
+                </fieldset>
+
+                {% include 'partials/form_field.html' with field=form.reason %}
+
+                <button type="submit" class="btn btn-primary btn-lg btn-block"{% if not slots %} disabled{% endif %}>
+                    Confirmer la demande de rendez-vous
+                </button>
+                <p class="help-text">Le rendez-vous sera « En attente » jusqu'à sa confirmation par le médecin.</p>
+            </form>
+        {% endif %}
+    </div>
+</section>
+{% endblock %}

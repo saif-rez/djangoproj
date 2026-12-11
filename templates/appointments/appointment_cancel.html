@@ -1,0 +1,22 @@
+{% extends 'base.html' %}
+
+{% block title %}Annuler un rendez-vous{% endblock %}
+
+{% block content %}
+<section class="auth-section">
+    <div class="auth-card text-center">
+        <p class="eyebrow">Confirmation</p>
+        <h1 class="auth-title">Annuler ce rendez-vous ?</h1>
+        <p class="auth-subtitle">
+            Rendez-vous avec le <strong>Dr {{ appointment.doctor.first_name }} {{ appointment.doctor.last_name }}</strong><br>
+            le {{ appointment.appointment_date|date:"l j F Y" }} à {{ appointment.appointment_date|time:"H:i" }}.
+        </p>
+        <!-- POST + jeton CSRF : un simple lien ne peut pas annuler un RDV -->
+        <form method="post" class="panel-actions panel-actions-center">
+            {% csrf_token %}
+            <button type="submit" class="btn btn-danger btn-lg">Oui, annuler</button>
+            <a href="{% url 'appointment_detail' appointment.pk %}" class="btn btn-outline btn-lg">Non, revenir</a>
+        </form>
+    </div>
+</section>
+{% endblock %}

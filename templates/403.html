@@ -1,0 +1,14 @@
+{% extends 'base.html' %}
+
+{% block title %}Accès interdit{% endblock %}
+
+{% block content %}
+<section class="auth-section">
+    <div class="auth-card text-center">
+        <p class="eyebrow">Erreur 403</p>
+        <h1 class="auth-title">Accès interdit</h1>
+        <p class="auth-subtitle">Cette page n'est pas accessible avec votre compte.</p>
+        <a href="{% url 'dashboard' %}" class="btn btn-primary btn-lg">Aller à mon espace</a>
+    </div>
+</section>
+{% endblock %}

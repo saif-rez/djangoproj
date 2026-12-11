@@ -1,0 +1,123 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{% block title %}Accueil{% endblock %} | MediCare — Cabinet médical</title>
+
+    <!-- Polices : DM Serif Display (grand titre) et Inter (reste du site) -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=DM+Serif+Display&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+
+    <link rel="stylesheet" href="{% static 'css/style.css' %}">
+    {% block extra_head %}{% endblock %}
+</head>
+<body>
+
+    <!-- ================= EN-TÊTE ================= -->
+    <header class="site-header">
+        <div class="container header-inner">
+
+            <a href="{% url 'home' %}" class="brand" aria-label="MediCare — accueil">
+                <span class="brand-logo" aria-hidden="true">+</span>
+                <span class="brand-text">
+                    <strong>MEDICARE</strong>
+                    <small>Cabinet médical</small>
+                </span>
+            </a>
+
+            <nav class="main-nav" id="main-nav">
+                <a href="{% url 'home' %}#services">Services</a>
+                <a href="{% url 'specialty_list' %}"{% if request.resolver_match.url_name == 'specialty_list' %} class="active" aria-current="page"{% endif %}>Spécialités</a>
+                <a href="{% url 'doctor_list' %}"{% if request.resolver_match.url_name == 'doctor_list' or request.resolver_match.url_name == 'doctor_detail' %} class="active" aria-current="page"{% endif %}>Médecins</a>
+                {% if is_patient %}
+                    <a href="{% url 'appointment_list' %}"{% if 'appointment' in request.resolver_match.url_name %} class="active" aria-current="page"{% endif %}>Mes rendez-vous</a>
+                {% else %}
+                    <a href="{% url 'home' %}#etapes">Rendez-vous</a>
+                {% endif %}
+                <a href="#contact">Contact</a>
+
+                <!-- Liens du compte, affichés seulement dans le menu mobile -->
+                <div class="nav-account-mobile">
+                    {% if user.is_authenticated %}
+                        <a href="{% url 'dashboard' %}">Mon espace</a>
+                        <form method="post" action="{% url 'logout' %}">
+                            {% csrf_token %}
+                            <button type="submit" class="link-button">Se déconnecter</button>
+                        </form>
+                    {% else %}
+                        <a href="{% url 'login' %}">Connexion</a>
+                        <a href="{% url 'register' %}">Créer un compte</a>
+                    {% endif %}
+                    {% if is_patient or not user.is_authenticated %}
+                        <a href="{% url 'appointment_create' %}" class="btn btn-primary">Prendre rendez-vous</a>
+                    {% endif %}
+                </div>
+            </nav>
+
+            <div class="header-actions">
+                {% if user.is_authenticated %}
+                    <a href="{% url 'dashboard' %}" class="user-chip" title="Mon espace">
+                        <span class="user-avatar">{{ user.first_name|default:user.username|slice:":1"|upper }}</span>
+                        <span class="user-name">{{ user.first_name|default:user.username }}</span>
+                    </a>
+                    <!-- Déconnexion en POST avec jeton CSRF (exigé par LogoutView) -->
+                    <form method="post" action="{% url 'logout' %}" class="logout-form">
+                        {% csrf_token %}
+                        <button type="submit" class="btn btn-outline">Déconnexion</button>
+                    </form>
+                {% else %}
+                    <a href="{% url 'login' %}" class="btn btn-ghost">Connexion</a>
+                    {# Visiteur : @patient_required le renverra vers la connexion, puis ici (?next=) #}
+                    <a href="{% url 'appointment_create' %}" class="btn btn-primary">Prendre rendez-vous</a>
+                {% endif %}
+            </div>
+
+            <!-- Bouton hamburger (visible < 992px), piloté par static/js/main.js -->
+            <button class="nav-toggle" type="button"
+                    aria-controls="main-nav" aria-expanded="false" aria-label="Ouvrir le menu">
+                <span></span><span></span><span></span>
+            </button>
+        </div>
+    </header>
+
+    <main>
+        {% if messages %}
+            <div class="container messages">
+                {% for message in messages %}
+                    <div class="alert alert-{{ message.tags }}" role="status">{{ message }}</div>
+                {% endfor %}
+            </div>
+        {% endif %}
+
+        {% block content %}{% endblock %}
+    </main>
+
+    <!-- ================= PIED DE PAGE ================= -->
+    <footer class="site-footer" id="contact">
+        <div class="container footer-inner">
+            <a href="{% url 'home' %}" class="brand brand-light">
+                <span class="brand-logo" aria-hidden="true">+</span>
+                <span class="brand-text">
+                    <strong>MEDICARE</strong>
+                    <small>Cabinet médical</small>
+                </span>
+            </a>
+
+            <nav class="footer-nav">
+                <a href="{% url 'home' %}#services">Services</a>
+                <a href="{% url 'specialty_list' %}">Spécialités</a>
+                <a href="{% url 'doctor_list' %}">Médecins</a>
+                <a href="{% url 'home' %}#etapes">Rendez-vous</a>
+            </nav>
+        </div>
+        <div class="container footer-bottom">
+            <p>&copy; {% now "Y" %} MediCare — Cabinet médical. Tous droits réservés.</p>
+        </div>
+    </footer>
+
+    <script src="{% static 'js/main.js' %}" defer></script>
+</body>
+</html>

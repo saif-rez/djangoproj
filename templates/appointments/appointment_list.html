@@ -1,0 +1,49 @@
+{% extends 'base.html' %}
+
+{% block title %}Mes rendez-vous{% endblock %}
+
+{% block content %}
+<section class="page-hero">
+    <div class="container page-hero-row">
+        <div>
+            <nav class="breadcrumb" aria-label="Fil d'Ariane">
+                <a href="{% url 'patient_dashboard' %}">Mon espace</a> <span aria-hidden="true">/</span>
+                <span aria-current="page">Mes rendez-vous</span>
+            </nav>
+            <h1 class="page-title">Mes rendez-vous</h1>
+            <p class="page-intro">Annulation possible en ligne jusqu'à {{ cancellation_hours }} h avant le rendez-vous.</p>
+        </div>
+        <a href="{% url 'appointment_create' %}" class="btn btn-primary btn-lg">Prendre rendez-vous</a>
+    </div>
+</section>
+
+<section class="section section-tight">
+    <div class="container">
+
+        <h2 class="list-title">À venir</h2>
+        {% if upcoming %}
+            <ul class="appointment-list">
+                {% for rdv in upcoming %}
+                    {% include 'appointments/_appointment_row.html' with rdv=rdv %}
+                {% endfor %}
+            </ul>
+        {% else %}
+            <div class="panel empty-panel">
+                <p class="muted">Vous n'avez aucun rendez-vous à venir.</p>
+                <a href="{% url 'appointment_create' %}" class="link-arrow">Prendre rendez-vous <span aria-hidden="true">→</span></a>
+            </div>
+        {% endif %}
+
+        <h2 class="list-title">Historique</h2>
+        {% if past %}
+            <ul class="appointment-list is-past">
+                {% for rdv in past %}
+                    {% include 'appointments/_appointment_row.html' with rdv=rdv %}
+                {% endfor %}
+            </ul>
+        {% else %}
+            <p class="muted">Aucun rendez-vous passé.</p>
+        {% endif %}
+    </div>
+</section>
+{% endblock %}

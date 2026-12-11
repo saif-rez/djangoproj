@@ -1,0 +1,59 @@
+{% extends 'base.html' %}
+
+{% block title %}Rendez-vous du {{ appointment.appointment_date|date:"d/m/Y" }}{% endblock %}
+
+{% block content %}
+<section class="page-hero">
+    <div class="container">
+        <nav class="breadcrumb" aria-label="Fil d'Ariane">
+            <a href="{% url 'patient_dashboard' %}">Mon espace</a> <span aria-hidden="true">/</span>
+            <a href="{% url 'appointment_list' %}">Mes rendez-vous</a> <span aria-hidden="true">/</span>
+            <span aria-current="page">Détail</span>
+        </nav>
+        <p class="eyebrow">Rendez-vous</p>
+        <h1 class="page-title">{{ appointment.appointment_date|date:"l j F Y" }} à {{ appointment.appointment_date|time:"H:i" }}</h1>
+        <span class="status status-{{ appointment.status|lower }} status-lg">{{ appointment.get_status_display }}</span>
+    </div>
+</section>
+
+<section class="section section-tight">
+    <div class="container">
+        <div class="dash-grid">
+            <article class="panel">
+                <h2>Détails</h2>
+                <dl class="info-list">
+                    <dt>Médecin</dt>
+                    <dd><a href="{% url 'doctor_detail' appointment.doctor.pk %}">Dr {{ appointment.doctor.first_name }} {{ appointment.doctor.last_name }}</a></dd>
+                    <dt>Date</dt><dd>{{ appointment.appointment_date|date:"d/m/Y" }}</dd>
+                    <dt>Heure</dt><dd>{{ appointment.appointment_date|time:"H:i" }}</dd>
+                    <dt>Durée</dt><dd>{{ appointment.duration_minutes }} minutes</dd>
+                    <dt>Demandé le</dt><dd>{{ appointment.created_at|date:"d/m/Y à H:i" }}</dd>
+                </dl>
+            </article>
+
+            <article class="panel">
+                <h2>Motif</h2>
+                <p class="reason-text">{{ appointment.reason|linebreaksbr }}</p>
+
+                {% if appointment.prescription %}
+                    <div class="panel-note">
+                        <a href="{% url 'appointment_prescription' appointment.pk %}" class="btn btn-outline">Télécharger l'ordonnance (PDF)</a>
+                    </div>
+                {% endif %}
+
+                <div class="panel-note">
+                    {% if can_cancel %}
+                        <a href="{% url 'appointment_cancel' appointment.pk %}" class="btn btn-danger-outline">Annuler ce rendez-vous</a>
+                    {% elif appointment.status == 'CANCELLED' %}
+                        Ce rendez-vous a été annulé.
+                    {% elif appointment.appointment_date > now %}
+                        L'annulation en ligne n'est plus possible à moins de {{ cancellation_hours }} h du rendez-vous : contactez le cabinet.
+                    {% else %}
+                        Ce rendez-vous est passé.
+                    {% endif %}
+                </div>
+            </article>
+        </div>
+    </div>
+</section>
+{% endblock %}

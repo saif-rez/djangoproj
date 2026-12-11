@@ -1,0 +1,53 @@
+{% extends 'base.html' %}
+
+{% block title %}Espace médecin{% endblock %}
+
+{% block content %}
+<section class="dash-section">
+    <div class="container">
+        <header class="dash-head">
+            <p class="eyebrow">Espace médecin</p>
+            <h1 class="dash-title">Bonjour Dr {{ doctor.last_name|default:doctor.username }}</h1>
+            <p class="muted">Vos informations professionnelles et vos prochains rendez-vous.</p>
+        </header>
+
+        <div class="dash-grid">
+            <article class="panel">
+                <h2>Mon profil</h2>
+                <dl class="info-list">
+                    <dt>Nom complet</dt><dd>Dr {{ doctor.get_full_name|default:doctor.username }}</dd>
+                    <dt>N° d'inscription</dt><dd>{{ doctor.license_number }}</dd>
+                    <dt>Téléphone</dt><dd>{{ doctor.phone }}</dd>
+                    <dt>E-mail</dt><dd>{{ doctor.email|default:"—" }}</dd>
+                    <dt>Spécialités</dt>
+                    <dd>
+                        {% for specialty in doctor.specialties.all %}
+                            <span class="tag">{{ specialty.name }}</span>
+                        {% empty %}—{% endfor %}
+                    </dd>
+                </dl>
+            </article>
+
+            <article class="panel">
+                <h2>Prochains rendez-vous</h2>
+                {% if upcoming %}
+                    <ul class="rdv-list">
+                        {% for rdv in upcoming %}
+                            <li>
+                                <div>
+                                    <strong>{{ rdv.appointment_date|date:"d/m/Y à H:i" }}</strong>
+                                    <span class="muted">{{ rdv.patient.first_name }} {{ rdv.patient.last_name }}</span>
+                                </div>
+                                <span class="status status-{{ rdv.status|lower }}">{{ rdv.get_status_display }}</span>
+                            </li>
+                        {% endfor %}
+                    </ul>
+                {% else %}
+                    <p class="muted">Aucun rendez-vous à venir.</p>
+                {% endif %}
+                <p class="panel-note">La gestion des rendez-vous (confirmer, annuler, ordonnance) arrive à l'étape « Espace médecin ».</p>
+            </article>
+        </div>
+    </div>
+</section>
+{% endblock %}

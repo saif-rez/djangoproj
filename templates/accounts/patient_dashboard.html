@@ -1,0 +1,51 @@
+{% extends 'base.html' %}
+
+{% block title %}Espace patient{% endblock %}
+
+{% block content %}
+<section class="dash-section">
+    <div class="container">
+        <header class="dash-head">
+            <p class="eyebrow">Espace patient</p>
+            <h1 class="dash-title">Bonjour {{ patient.first_name|default:patient.username }}</h1>
+            <p class="muted">Retrouvez ici vos informations et vos prochains rendez-vous.</p>
+        </header>
+
+        <div class="dash-grid">
+            <article class="panel">
+                <h2>Mes informations</h2>
+                <dl class="info-list">
+                    <dt>Nom complet</dt><dd>{{ patient.get_full_name|default:"—" }}</dd>
+                    <dt>CIN</dt><dd>{{ patient.national_id }}</dd>
+                    <dt>Date de naissance</dt><dd>{{ patient.birth_date|date:"d/m/Y" }}</dd>
+                    <dt>Téléphone</dt><dd>{{ patient.phone }}</dd>
+                    <dt>E-mail</dt><dd>{{ patient.email|default:"—" }}</dd>
+                </dl>
+            </article>
+
+            <article class="panel">
+                <h2>Mes prochains rendez-vous</h2>
+                {% if upcoming %}
+                    <ul class="rdv-list">
+                        {% for rdv in upcoming %}
+                            <li>
+                                <div>
+                                    <a href="{% url 'appointment_detail' rdv.pk %}"><strong>{{ rdv.appointment_date|date:"d/m/Y à H:i" }}</strong></a>
+                                    <span class="muted">Dr {{ rdv.doctor.first_name }} {{ rdv.doctor.last_name }}</span>
+                                </div>
+                                <span class="status status-{{ rdv.status|lower }}">{{ rdv.get_status_display }}</span>
+                            </li>
+                        {% endfor %}
+                    </ul>
+                {% else %}
+                    <p class="muted">Aucun rendez-vous à venir.</p>
+                {% endif %}
+                <div class="panel-note panel-actions">
+                    <a href="{% url 'appointment_create' %}" class="btn btn-primary">Prendre rendez-vous</a>
+                    <a href="{% url 'appointment_list' %}" class="btn btn-outline">Tous mes rendez-vous</a>
+                </div>
+            </article>
+        </div>
+    </div>
+</section>
+{% endblock %}

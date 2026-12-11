@@ -1,0 +1,71 @@
+{% extends 'base.html' %}
+
+{% block title %}Dr {{ doctor.first_name }} {{ doctor.last_name }}{% endblock %}
+
+{% block content %}
+<section class="page-hero">
+    <div class="container">
+        <nav class="breadcrumb" aria-label="Fil d'Ariane">
+            <a href="{% url 'home' %}">Accueil</a> <span aria-hidden="true">/</span>
+            <a href="{% url 'doctor_list' %}">Médecins</a> <span aria-hidden="true">/</span>
+            <span aria-current="page">Dr {{ doctor.first_name }} {{ doctor.last_name }}</span>
+        </nav>
+
+        <div class="profile-head">
+            <div class="profile-avatar" aria-hidden="true">{{ doctor.first_name|slice:":1"|upper }}{{ doctor.last_name|slice:":1"|upper }}</div>
+            <div>
+                <h1 class="page-title">Dr {{ doctor.first_name }} {{ doctor.last_name }}</h1>
+                <div class="tags">
+                    {% for specialty in doctor.specialties.all %}
+                        <a href="{% url 'doctor_list' %}?specialite={{ specialty.pk }}" class="tag">{{ specialty.name }}</a>
+                    {% empty %}
+                        <span class="tag tag-muted">Spécialité non renseignée</span>
+                    {% endfor %}
+                </div>
+            </div>
+        </div>
+    </div>
+</section>
+
+<section class="section section-tight">
+    <div class="container">
+        <div class="dash-grid">
+            <article class="panel">
+                <h2>Informations</h2>
+                <dl class="info-list">
+                    <dt>N° d'inscription à l'ordre</dt><dd>{{ doctor.license_number }}</dd>
+                    <dt>Spécialité{{ doctor.specialties.all|length|pluralize }}</dt>
+                    <dd>{% for specialty in doctor.specialties.all %}{{ specialty.name }}{% if not forloop.last %}, {% endif %}{% empty %}—{% endfor %}</dd>                </dl>
+            </article>
+
+            {# Réservation réservée aux patients (et aux visiteurs, qui passeront par la connexion) #}
+            {% if is_patient or not user.is_authenticated %}
+            <article class="panel panel-highlight">
+                <h2>Prendre rendez-vous</h2>
+                <p class="muted">
+                    Réservez une consultation avec le Dr {{ doctor.last_name }} depuis votre espace patient.
+                    {% if not user.is_authenticated %}Connectez-vous ou créez un compte pour continuer.{% endif %}
+                </p>
+                <div class="panel-actions">
+                    <a href="{% url 'appointment_create' %}?doctor={{ doctor.pk }}" class="btn btn-primary btn-lg">Prendre rendez-vous</a>
+                    {% if not user.is_authenticated %}
+                        <a href="{% url 'register' %}" class="btn btn-outline btn-lg">Créer un compte</a>
+                    {% endif %}
+                </div>
+            </article>
+            {% endif %}
+        </div>
+
+        {% if colleagues %}
+            <div class="section-head section-head-left">
+                <h2 class="section-title section-title-sm">Médecins de la même spécialité</h2>
+            </div>
+            <div class="doctor-grid">
+                {% for colleague in colleagues %}
+                    {% include 'partials/doctor_card.html' with doctor=colleague %}
+                {% endfor %}
+            </div>
+        {% endif %}
+    </div>
+</section>
+{% endblock %}

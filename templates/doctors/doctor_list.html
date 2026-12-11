@@ -1,0 +1,71 @@
+{% extends 'base.html' %}
+
+{% block title %}{% if selected_specialty %}{{ selected_specialty.name }} — {% endif %}Nos médecins{% endblock %}
+
+{% block content %}
+<section class="page-hero">
+    <div class="container">
+        <p class="eyebrow">Notre équipe</p>
+        <h1 class="page-title">
+            {% if selected_specialty %}Médecins en {{ selected_specialty.name }}{% else %}Nos médecins{% endif %}
+        </h1>
+        <p class="page-intro">Recherchez un médecin par nom ou par spécialité, puis consultez son profil.</p>
+
+        <!-- Recherche en GET : l'URL de résultat peut être partagée -->
+        <form method="get" action="{% url 'doctor_list' %}" class="search-bar" role="search">
+            {% if selected_specialty %}
+                <input type="hidden" name="specialite" value="{{ selected_specialty.pk }}">
+            {% endif %}
+            <label for="search-q" class="visually-hidden">Rechercher un médecin</label>
+            <input type="search" id="search-q" name="q" value="{{ query }}"
+                   placeholder="Nom du médecin ou spécialité…">
+            <button type="submit" class="btn btn-primary">Rechercher</button>
+        </form>
+    </div>
+</section>
+
+<section class="section section-tight">
+    <div class="container">
+
+        <!-- Filtres par spécialité -->
+        <nav class="filter-chips" aria-label="Filtrer par spécialité">
+            <a href="{% url 'doctor_list' %}{% if query %}?q={{ query|urlencode }}{% endif %}"
+               class="chip{% if not selected_specialty %} is-active{% endif %}">Toutes</a>
+            {% for specialty in specialties %}
+                <a href="?specialite={{ specialty.pk }}{% if query %}&amp;q={{ query|urlencode }}{% endif %}"
+                   class="chip{% if selected_specialty.pk == specialty.pk %} is-active{% endif %}">
+                    {{ specialty.name }} <span class="chip-count">{{ specialty.doctor_count }}</span>
+                </a>
+            {% endfor %}
+        </nav>
+
+        <p class="result-count">
+            {{ page.paginator.count }} médecin{{ page.paginator.count|pluralize }} trouvé{{ page.paginator.count|pluralize }}
+            {% if query %} pour « {{ query }} »{% endif %}
+        </p>
+
+        <div class="doctor-grid">
+            {% for doctor in page %}
+                {% include 'partials/doctor_card.html' with doctor=doctor %}
+            {% empty %}
+                <div class="empty">
+                    <p>Aucun médecin ne correspond à votre recherche.</p>
+                    <a href="{% url 'doctor_list' %}" class="link-arrow">Voir tous les médecins <span aria-hidden="true">→</span></a>
+                </div>
+            {% endfor %}
+        </div>
+
+        {% if page.has_other_pages %}
+            <nav class="pagination" aria-label="Pagination">
+                {% if page.has_previous %}
+                    <a href="?{% if querystring %}{{ querystring }}&amp;{% endif %}page={{ page.previous_page_number }}" class="btn btn-outline">← Précédent</a>
+                {% endif %}
+                <span class="muted">Page {{ page.number }} sur {{ page.paginator.num_pages }}</span>
+                {% if page.has_next %}
+                    <a href="?{% if querystring %}{{ querystring }}&amp;{% endif %}page={{ page.next_page_number }}" class="btn btn-outline">Suivant →</a>
+                {% endif %}
+            </nav>
+        {% endif %}
+    </div>
+</section>
+{% endblock %}

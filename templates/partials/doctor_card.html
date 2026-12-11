@@ -1,0 +1,15 @@
+{# Carte d'un médecin, réutilisée sur l'accueil, la liste et le profil. Utilisation : {% include 'partials/doctor_card.html' with doctor=d %} #}
+<article class="doctor-card">
+    <div class="doctor-avatar" aria-hidden="true">{{ doctor.first_name|slice:":1"|upper }}{{ doctor.last_name|slice:":1"|upper }}</div>
+    <h3 class="doctor-name">
+        <a href="{% url 'doctor_detail' doctor.pk %}">Dr {{ doctor.first_name }} {{ doctor.last_name }}</a>
+    </h3>
+    <div class="tags">
+        {% for specialty in doctor.specialties.all %}
+            <span class="tag">{{ specialty.name }}</span>
+        {% empty %}
+            <span class="tag tag-muted">Spécialité non renseignée</span>
+        {% endfor %}
+    </div>
+    <a href="{% url 'doctor_detail' doctor.pk %}" class="link-arrow">Voir le profil <span aria-hidden="true">→</span></a>
+</article>

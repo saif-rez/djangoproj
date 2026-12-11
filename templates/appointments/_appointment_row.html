@@ -1,0 +1,26 @@
+{# Une ligne de la liste « Mes rendez-vous » #}
+<li class="appointment-row">
+    <div class="appointment-date">
+        <strong>{{ rdv.appointment_date|date:"d" }}</strong>
+        <span>{{ rdv.appointment_date|date:"M Y" }}</span>
+    </div>
+    <div class="appointment-main">
+        <a href="{% url 'appointment_detail' rdv.pk %}" class="appointment-title">
+            Dr {{ rdv.doctor.first_name }} {{ rdv.doctor.last_name }}
+        </a>
+        <span class="muted">
+            {{ rdv.appointment_date|date:"l" }} à {{ rdv.appointment_date|time:"H:i" }} · {{ rdv.duration_minutes }} min
+            {% for s in rdv.doctor.specialties.all %}{% if forloop.first %} · {% endif %}{{ s.name }}{% if not forloop.last %}, {% endif %}{% endfor %}
+        </span>
+        <span class="appointment-reason">{{ rdv.reason|truncatechars:90 }}</span>
+    </div>
+    <div class="appointment-side">
+        <span class="status status-{{ rdv.status|lower }}">{{ rdv.get_status_display }}</span>
+        {% if rdv.prescription %}
+            <a href="{% url 'appointment_prescription' rdv.pk %}" class="link-arrow">Ordonnance (PDF)</a>
+        {% endif %}
+        {% if rdv.can_cancel %}
+            <a href="{% url 'appointment_cancel' rdv.pk %}" class="link-danger">Annuler</a>
+        {% endif %}
+    </div>
+</li>

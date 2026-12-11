@@ -1,0 +1,51 @@
+{% extends 'base.html' %}
+
+{% block title %}Spécialités{% endblock %}
+
+{% block content %}
+<section class="page-hero">
+    <div class="container">
+        <p class="eyebrow">Nos services</p>
+        <h1 class="page-title">Spécialités médicales</h1>
+        <p class="page-intro">Choisissez une spécialité pour découvrir les médecins qui l'exercent au cabinet.</p>
+    </div>
+</section>
+
+<section class="section section-tight">
+    <div class="container">
+        <div class="specialty-grid">
+            {% for specialty in specialties %}
+                <article class="specialty-card">
+                    <div class="specialty-head">
+                        <span class="specialty-icon" aria-hidden="true">{{ specialty.name|slice:":1"|upper }}</span>
+                        <div>
+                            <h2>{{ specialty.name }}</h2>
+                            <p class="muted">{{ specialty.doctor_count }} médecin{{ specialty.doctor_count|pluralize }}</p>
+                        </div>
+                    </div>
+
+                    {% if specialty.active_doctors %}
+                        <ul class="mini-doctor-list">
+                            {% for doctor in specialty.active_doctors %}
+                                <li>
+                                    <a href="{% url 'doctor_detail' doctor.pk %}">
+                                        <span class="mini-avatar" aria-hidden="true">{{ doctor.first_name|slice:":1"|upper }}{{ doctor.last_name|slice:":1"|upper }}</span>
+                                        Dr {{ doctor.first_name }} {{ doctor.last_name }}
+                                    </a>
+                                </li>
+                            {% endfor %}
+                        </ul>
+                        <a href="{% url 'doctor_list' %}?specialite={{ specialty.pk }}" class="link-arrow">
+                            Voir les médecins <span aria-hidden="true">→</span>
+                        </a>
+                    {% else %}
+                        <p class="muted">Aucun médecin disponible pour le moment.</p>
+                    {% endif %}
+                </article>
+            {% empty %}
+                <p class="empty">Aucune spécialité n'est encore enregistrée.</p>
+            {% endfor %}
+        </div>
+    </div>
+</section>
+{% endblock %}

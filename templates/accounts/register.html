@@ -1,0 +1,56 @@
+{% extends 'base.html' %}
+
+{% block title %}Créer un compte{% endblock %}
+
+{% block content %}
+<section class="auth-section">
+    <div class="auth-card auth-card-wide">
+        <p class="eyebrow">Nouveau patient</p>
+        <h1 class="auth-title">Créer un compte</h1>
+        <p class="auth-subtitle">Inscrivez-vous pour prendre et suivre vos rendez-vous en ligne.</p>
+
+        {% if form.non_field_errors %}
+            <div class="alert alert-error" role="alert">
+                {% for error in form.non_field_errors %}{{ error }}{% endfor %}
+            </div>
+        {% endif %}
+
+        <form method="post" novalidate class="form">
+            {% csrf_token %}
+
+            <fieldset>
+                <legend>Identité</legend>
+                <div class="form-grid">
+                    {% include 'partials/form_field.html' with field=form.first_name %}
+                    {% include 'partials/form_field.html' with field=form.last_name %}
+                    {% include 'partials/form_field.html' with field=form.national_id %}
+                    {% include 'partials/form_field.html' with field=form.birth_date %}
+                </div>
+            </fieldset>
+
+            <fieldset>
+                <legend>Coordonnées</legend>
+                <div class="form-grid">
+                    {% include 'partials/form_field.html' with field=form.email %}
+                    {% include 'partials/form_field.html' with field=form.phone %}
+                </div>
+            </fieldset>
+
+            <fieldset>
+                <legend>Compte</legend>
+                {% include 'partials/form_field.html' with field=form.username %}
+                <div class="form-grid">
+                    {% include 'partials/form_field.html' with field=form.password1 %}
+                    {% include 'partials/form_field.html' with field=form.password2 %}
+                </div>
+            </fieldset>
+
+            <button type="submit" class="btn btn-primary btn-lg btn-block">Créer mon compte</button>
+        </form>
+
+        <p class="auth-switch">
+            Déjà inscrit ? <a href="{% url 'login' %}">Se connecter</a>
+        </p>
+    </div>
+</section>
+{% endblock %}
