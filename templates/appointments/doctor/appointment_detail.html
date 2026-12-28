@@ -1,0 +1,111 @@
+{% extends 'base.html' %}
+
+{% block title %}Rendez-vous — {{ patient.first_name }} {{ patient.last_name }}{% endblock %}
+
+{% block content %}
+<section class="page-hero">
+    <div class="container page-hero-row">
+        <div>
+            <nav class="breadcrumb" aria-label="Fil d'Ariane">
+                <a href="{% url 'doctor_dashboard' %}">Espace médecin</a> <span aria-hidden="true">/</span>
+                <a href="{% url 'doctor_appointment_list' %}">Rendez-vous</a> <span aria-hidden="true">/</span>
+                <span aria-current="page">Détail</span>
+            </nav>
+            <p class="eyebrow">{{ appointment.appointment_date|date:"l j F Y" }} à {{ appointment.appointment_date|time:"H:i" }}</p>
+            <h1 class="page-title">{{ patient.first_name }} {{ patient.last_name }}</h1>
+            <span class="status status-{{ appointment.status|lower }} status-lg">{{ appointment.get_status_display }}</span>
+        </div>
+
+        <!-- Actions sur le statut (POST + CSRF) -->
+        <div class="panel-actions">
+            {% if can_confirm %}
+                <form method="post" action="{% url 'doctor_appointment_confirm' appointment.pk %}">
+                    {% csrf_token %}
+                    <button type="submit" class="btn btn-primary btn-lg">Confirmer le rendez-vous</button>
+                </form>
+            {% endif %}
+            {% if can_cancel %}
+                <a href="{% url 'doctor_appointment_cancel' appointment.pk %}" class="btn btn-danger-outline btn-lg">Annuler</a>
+            {% endif %}
+        </div>
+    </div>
+</section>
+
+<section class="section section-tight">
+    <div class="container">
+        <div class="dash-grid">
+
+            <!-- Informations du patient -->
+            <article class="panel">
+                <h2>Patient</h2>
+                <dl class="info-list">
+                    <dt>Nom</dt><dd>{{ patient.first_name }} {{ patient.last_name }}</dd>
+                    <dt>Âge</dt><dd>{{ age }} ans <span class="muted">({{ patient.birth_date|date:"d/m/Y" }})</span></dd>
+                    <dt>CIN</dt><dd>{{ patient.national_id }}</dd>
+                    <dt>Téléphone</dt><dd><a href="tel:{{ patient.phone }}">{{ patient.phone }}</a></dd>
+                    <dt>E-mail</dt><dd>{% if patient.email %}<a href="mailto:{{ patient.email }}">{{ patient.email }}</a>{% else %}—{% endif %}</dd>
+                </dl>
+            </article>
+
+            <!-- Consultation -->
+            <article class="panel">
+                <h2>Consultation</h2>
+                <dl class="info-list">
+                    <dt>Date</dt><dd>{{ appointment.appointment_date|date:"d/m/Y" }} à {{ appointment.appointment_date|time:"H:i" }}</dd>
+                    <dt>Durée</dt><dd>{{ appointment.duration_minutes }} minutes</dd>
+                    <dt>Demandé le</dt><dd>{{ appointment.created_at|date:"d/m/Y à H:i" }}</dd>
+                </dl>
+                <h3 class="panel-subtitle">Motif</h3>
+                <p class="reason-text">{{ appointment.reason|linebreaksbr }}</p>
+            </article>
+
+            <!-- Ordonnance -->
+            <article class="panel">
+                <h2>Ordonnance</h2>
+                {% if appointment.prescription %}
+                    <p class="file-line">
+                        <span class="tag">PDF déposé</span>
+                        <a href="{% url 'appointment_prescription' appointment.pk %}" class="link-arrow">Télécharger <span aria-hidden="true">↓</span></a>
+                    </p>
+                {% endif %}
+
+                {% if upload_allowed %}
+                    <form method="post" enctype="multipart/form-data" class="form" novalidate>
+                        {% csrf_token %}
+                        {% include 'partials/form_field.html' with field=form.prescription %}
+                        <button type="submit" class="btn btn-primary">
+                            {% if appointment.prescription %}Remplacer l'ordonnance{% else %}Déposer l'ordonnance{% endif %}
+                        </button>
+                    </form>
+                {% elif appointment.status == 'CANCELLED' %}
+                    <p class="muted">Rendez-vous annulé : pas d'ordonnance.</p>
+                {% elif appointment.status == 'PENDING' %}
+                    <p class="muted">Confirmez d'abord le rendez-vous. L'ordonnance se dépose après la consultation.</p>
+                {% else %}
+                    <p class="muted">L'ordonnance pourra être déposée à partir de l'heure de la consultation.</p>
+                {% endif %}
+            </article>
+
+            <!-- Historique du patient avec ce médecin -->
+            <article class="panel">
+                <h2>Historique avec ce patient</h2>
+                {% if history %}
+                    <ul class="rdv-list">
+                        {% for rdv in history %}
+                            <li>
+                                <div>
+                                    <a href="{% url 'doctor_appointment_detail' rdv.pk %}"><strong>{{ rdv.appointment_date|date:"d/m/Y à H:i" }}</strong></a>
+                                    <span class="muted">{{ rdv.reason|truncatechars:50 }}</span>
+                                </div>
+                                <span class="status status-{{ rdv.status|lower }}">{{ rdv.get_status_display }}</span>
+                            </li>
+                        {% endfor %}
+                    </ul>
+                {% else %}
+                    <p class="muted">Première consultation avec ce patient.</p>
+                {% endif %}
+            </article>
+        </div>
+    </div>
+</section>
+{% endblock %}

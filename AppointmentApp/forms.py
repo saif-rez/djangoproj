@@ -1,12 +1,13 @@
 from datetime import datetime, timedelta
 
 from django import forms
+from django.core.files.uploadedfile import UploadedFile
 from django.utils import timezone
 
 from AccountApp.models import Doctor
 
 from .models import Appointment
-from .rules import MAX_DAYS_AHEAD, SLOT_MINUTES, slot_problem
+from .rules import MAX_DAYS_AHEAD, PRESCRIPTION_MAX_SIZE, SLOT_MINUTES, slot_problem
 
 
 class DoctorChoiceField(forms.ModelChoiceField):
@@ -90,3 +91,48 @@ class AppointmentForm(forms.ModelForm):
         self.instance.duration_minutes = SLOT_MINUTES
         self.instance.status = Appointment.Status.PENDING
         return cleaned
+
+
+class PrescriptionForm(forms.ModelForm):
+    """
+    Dépôt de l'ordonnance (PDF) par le médecin.
+
+    Le FileExtensionValidator(['pdf']) du modèle s'applique automatiquement
+    (ModelForm). On ajoute deux contrôles, car l'extension seule se falsifie
+    en renommant un fichier :
+      - taille maximale (PRESCRIPTION_MAX_SIZE) ;
+      - signature réelle d'un PDF : le fichier commence par « %PDF- ».
+    """
+
+    class Meta:
+        model = Appointment
+        fields = ('prescription',)
+        labels = {'prescription': "Ordonnance (PDF)"}
+        widgets = {
+            'prescription': forms.FileInput(attrs={'accept': '.pdf,application/pdf'}),
+        }
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        # blank=True dans le modèle (facultative à la création du RDV),
+        # mais obligatoire dans CE formulaire de dépôt.
+        self.fields['prescription'].required = True
+        self.fields['prescription'].help_text = (
+            f"Format PDF uniquement, {PRESCRIPTION_MAX_SIZE // (1024 * 1024)} Mo maximum."
+        )
+
+    def clean_prescription(self):
+        file = self.cleaned_data['prescription']
+        # Si une ordonnance existe déjà, Django renverrait l'ancien fichier
+        # quand aucun nouveau n'est envoyé : on exige un vrai dépôt.
+        if not isinstance(file, UploadedFile):
+            raise forms.ValidationError("Choisissez un fichier PDF à déposer.")
+        if file.size > PRESCRIPTION_MAX_SIZE:
+            raise forms.ValidationError(
+                f"Le fichier dépasse {PRESCRIPTION_MAX_SIZE // (1024 * 1024)} Mo."
+            )
+        header = file.read(5)
+        file.seek(0)
+        if header != b'%PDF-':
+            raise forms.ValidationError("Ce fichier n'est pas un PDF valide.")
+        return file

@@ -5,49 +5,85 @@
 {% block content %}
 <section class="dash-section">
     <div class="container">
-        <header class="dash-head">
-            <p class="eyebrow">Espace médecin</p>
-            <h1 class="dash-title">Bonjour Dr {{ doctor.last_name|default:doctor.username }}</h1>
-            <p class="muted">Vos informations professionnelles et vos prochains rendez-vous.</p>
+        <header class="dash-head page-hero-row">
+            <div>
+                <p class="eyebrow">Espace médecin</p>
+                <h1 class="dash-title">Bonjour Dr {{ doctor.last_name|default:doctor.username }}</h1>
+                <p class="muted">{% now "l j F Y" %}</p>
+            </div>
+            <a href="{% url 'doctor_appointment_list' %}" class="btn btn-primary btn-lg">Tous mes rendez-vous</a>
         </header>
 
-        <div class="dash-grid">
-            <article class="panel">
-                <h2>Mon profil</h2>
-                <dl class="info-list">
-                    <dt>Nom complet</dt><dd>Dr {{ doctor.get_full_name|default:doctor.username }}</dd>
-                    <dt>N° d'inscription</dt><dd>{{ doctor.license_number }}</dd>
-                    <dt>Téléphone</dt><dd>{{ doctor.phone }}</dd>
-                    <dt>E-mail</dt><dd>{{ doctor.email|default:"—" }}</dd>
-                    <dt>Spécialités</dt>
-                    <dd>
-                        {% for specialty in doctor.specialties.all %}
-                            <span class="tag">{{ specialty.name }}</span>
-                        {% empty %}—{% endfor %}
-                    </dd>
-                </dl>
-            </article>
+        <!-- Compteurs -->
+        <div class="stat-grid">
+            <a href="{% url 'doctor_appointment_list' %}?periode=aujourdhui" class="stat-card">
+                <strong>{{ stats.today }}</strong><span>aujourd'hui</span>
+            </a>
+            <a href="{% url 'doctor_appointment_list' %}?periode=a-venir&amp;statut=PENDING" class="stat-card stat-warning">
+                <strong>{{ stats.pending }}</strong><span>à confirmer</span>
+            </a>
+            <a href="{% url 'doctor_appointment_list' %}?periode=a-venir" class="stat-card">
+                <strong>{{ stats.upcoming }}</strong><span>à venir</span>
+            </a>
+            <a href="{% url 'doctor_appointment_list' %}?periode=passes&amp;statut=CONFIRMED" class="stat-card">
+                <strong>{{ stats.to_prescribe }}</strong><span>sans ordonnance</span>
+            </a>
+        </div>
 
+        <div class="dash-grid dash-grid-even">
             <article class="panel">
-                <h2>Prochains rendez-vous</h2>
-                {% if upcoming %}
+                <h2>Planning du jour</h2>
+                {% if today %}
                     <ul class="rdv-list">
-                        {% for rdv in upcoming %}
+                        {% for rdv in today %}
                             <li>
                                 <div>
-                                    <strong>{{ rdv.appointment_date|date:"d/m/Y à H:i" }}</strong>
-                                    <span class="muted">{{ rdv.patient.first_name }} {{ rdv.patient.last_name }}</span>
+                                    <a href="{% url 'doctor_appointment_detail' rdv.pk %}"><strong>{{ rdv.appointment_date|time:"H:i" }}</strong> — {{ rdv.patient.first_name }} {{ rdv.patient.last_name }}</a>
+                                    <span class="muted">{{ rdv.reason|truncatechars:60 }}</span>
                                 </div>
                                 <span class="status status-{{ rdv.status|lower }}">{{ rdv.get_status_display }}</span>
                             </li>
                         {% endfor %}
                     </ul>
                 {% else %}
-                    <p class="muted">Aucun rendez-vous à venir.</p>
+                    <p class="muted">Aucune consultation aujourd'hui.</p>
                 {% endif %}
-                <p class="panel-note">La gestion des rendez-vous (confirmer, annuler, ordonnance) arrive à l'étape « Espace médecin ».</p>
+            </article>
+
+            <article class="panel">
+                <h2>Demandes à confirmer</h2>
+                {% if pending %}
+                    <ul class="rdv-list">
+                        {% for rdv in pending %}
+                            <li>
+                                <div>
+                                    <a href="{% url 'doctor_appointment_detail' rdv.pk %}"><strong>{{ rdv.appointment_date|date:"d/m/Y à H:i" }}</strong></a>
+                                    <span class="muted">{{ rdv.patient.first_name }} {{ rdv.patient.last_name }}</span>
+                                </div>
+                                <form method="post" action="{% url 'doctor_appointment_confirm' rdv.pk %}">
+                                    {% csrf_token %}
+                                    <input type="hidden" name="next" value="{{ request.get_full_path }}">
+                                    <button type="submit" class="btn btn-primary btn-sm">Confirmer</button>
+                                </form>
+                            </li>
+                        {% endfor %}
+                    </ul>
+                {% else %}
+                    <p class="muted">Aucune demande en attente.</p>
+                {% endif %}
             </article>
         </div>
+
+        <article class="panel panel-compact">
+            <h2>Mon profil</h2>
+            <dl class="info-list info-list-inline">
+                <dt>N° d'inscription</dt><dd>{{ doctor.license_number }}</dd>
+                <dt>Téléphone</dt><dd>{{ doctor.phone }}</dd>
+                <dt>E-mail</dt><dd>{{ doctor.email|default:"—" }}</dd>
+                <dt>Spécialités</dt>
+                <dd>{% for specialty in doctor.specialties.all %}<span class="tag">{{ specialty.name }}</span>{% empty %}—{% endfor %}</dd>
+            </dl>
+        </article>
     </div>
 </section>
 {% endblock %}

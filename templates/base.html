@@ -34,6 +34,8 @@
                 <a href="{% url 'doctor_list' %}"{% if request.resolver_match.url_name == 'doctor_list' or request.resolver_match.url_name == 'doctor_detail' %} class="active" aria-current="page"{% endif %}>Médecins</a>
                 {% if is_patient %}
                     <a href="{% url 'appointment_list' %}"{% if 'appointment' in request.resolver_match.url_name %} class="active" aria-current="page"{% endif %}>Mes rendez-vous</a>
+                {% elif is_doctor %}
+                    <a href="{% url 'doctor_appointment_list' %}"{% if 'doctor_appointment' in request.resolver_match.url_name %} class="active" aria-current="page"{% endif %}>Mes rendez-vous</a>
                 {% else %}
                     <a href="{% url 'home' %}#etapes">Rendez-vous</a>
                 {% endif %}

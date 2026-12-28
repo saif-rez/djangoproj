@@ -1201,6 +1201,12 @@ a.tag:hover {
     justify-content: center;
 }
 
+/* Sur le bandeau menthe, le badge « Confirmé » (fond menthe) passe en blanc */
+.page-hero .status-confirmed {
+    background-color: var(--white);
+    border: 1px solid #B9DFD9;
+}
+
 .status-lg {
     display: inline-block;
     margin-top: 6px;
@@ -1417,7 +1423,142 @@ button[disabled] {
     flex-shrink: 0;
 }
 
-/* ---------- 16. Responsive ---------- */
+/* ---------- 16. Espace médecin ---------- */
+.btn-sm {
+    padding: 7px 14px;
+    font-size: 14px;
+}
+
+.stat-grid {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 18px;
+    margin-bottom: 24px;
+}
+
+.stat-card {
+    display: flex;
+    flex-direction: column;
+    padding: 20px 22px;
+    background-color: var(--white);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-card);
+    box-shadow: var(--shadow);
+    transition: border-color 0.2s, transform 0.2s;
+}
+
+.stat-card:hover {
+    border-color: var(--primary);
+    transform: translateY(-2px);
+}
+
+.stat-card strong {
+    font-size: 32px;
+    line-height: 1.1;
+    color: var(--primary);
+}
+
+.stat-card span {
+    color: var(--muted);
+    font-size: 14px;
+}
+
+.stat-warning strong {
+    color: #B7791F;
+}
+
+.dash-grid-even {
+    grid-template-columns: 1fr 1fr;
+    margin-bottom: 24px;
+}
+
+.panel-subtitle {
+    font-size: 15px;
+    margin: 18px 0 8px;
+}
+
+.info-list-inline {
+    grid-template-columns: auto 1fr auto 1fr;
+}
+
+.rdv-list li form {
+    flex-shrink: 0;
+}
+
+.filter-chips-sm .chip {
+    padding: 5px 12px;
+    font-size: 13px;
+}
+
+.file-line {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    margin-bottom: 16px;
+}
+
+/* Tableau des rendez-vous */
+.table-wrap {
+    background-color: var(--white);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-card);
+    box-shadow: var(--shadow);
+    overflow-x: auto;
+}
+
+.table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 15px;
+}
+
+.table th {
+    text-align: left;
+    font-size: 12px;
+    font-weight: 700;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--muted);
+    padding: 14px 18px;
+    border-bottom: 1px solid var(--border);
+    background-color: var(--page-bg);
+}
+
+.table td {
+    padding: 14px 18px;
+    border-bottom: 1px solid var(--border);
+    vertical-align: middle;
+}
+
+.table tbody tr:last-child td {
+    border-bottom: none;
+}
+
+.table tbody tr:hover {
+    background-color: #FAFDFC;
+}
+
+.table td .muted {
+    display: block;
+    font-size: 13px;
+}
+
+.cell-reason {
+    max-width: 280px;
+    color: var(--muted);
+}
+
+.cell-actions {
+    text-align: right;
+    white-space: nowrap;
+}
+
+.cell-actions form {
+    display: inline-block;
+    margin-right: 6px;
+}
+
+/* ---------- 17. Responsive ---------- */
 
 /* < 1100px : header plus compact (le bouton « Prendre rendez-vous »
    reste disponible dans le hero, l'utilisateur est affiché par son initiale) */
@@ -1496,8 +1637,70 @@ button[disabled] {
         color: var(--white);
     }
 
-    .dash-grid {
+    .dash-grid,
+    .dash-grid-even {
         grid-template-columns: 1fr;
+    }
+
+    .stat-grid {
+        grid-template-columns: repeat(2, 1fr);
+    }
+
+    .info-list-inline {
+        grid-template-columns: auto 1fr;
+    }
+
+    /* Tableau → cartes empilées (chaque cellule affiche son libellé) */
+    .table thead {
+        display: none;
+    }
+
+    .table,
+    .table tbody,
+    .table tr,
+    .table td {
+        display: block;
+        width: 100%;
+    }
+
+    .table tr {
+        padding: 14px 18px;
+        border-bottom: 1px solid var(--border);
+    }
+
+    .table td {
+        display: flex;
+        justify-content: space-between;
+        gap: 16px;
+        padding: 6px 0;
+        border-bottom: none;
+        text-align: right;
+    }
+
+    .table td[data-label]::before {
+        content: attr(data-label);
+        font-size: 13px;
+        font-weight: 600;
+        color: var(--muted);
+        text-align: left;
+    }
+
+    .table td .muted {
+        display: inline;
+    }
+
+    .cell-reason {
+        max-width: none;
+    }
+
+    .table .cell-actions {
+        justify-content: flex-end;
+        gap: 8px;
+        padding-top: 10px;
+    }
+
+    .cell-actions form {
+        margin-right: 0;
     }
 
     .hero {

@@ -209,14 +209,26 @@ def patient_dashboard(request):
 
 @doctor_required
 def doctor_dashboard(request):
+    """Tableau de bord du médecin : compteurs, planning du jour et
+    demandes en attente de confirmation."""
     doctor = request.user.doctor
-    upcoming = (
-        Appointment.objects
-        .filter(doctor=doctor, appointment_date__gte=timezone.now())
-        .exclude(status=Appointment.Status.CANCELLED)
-        .select_related('patient')
-    )
+    now = timezone.now()
+    mine = Appointment.objects.filter(doctor=doctor).select_related('patient')
+    active = mine.exclude(status=Appointment.Status.CANCELLED)
+
+    today = active.filter(appointment_date__date=timezone.localdate()).order_by('appointment_date')
+    pending = mine.filter(status=Appointment.Status.PENDING, appointment_date__gte=now).order_by('appointment_date')
+
     return render(request, 'accounts/doctor_dashboard.html', {
         'doctor': doctor,
-        'upcoming': upcoming,
+        'today': today,
+        'pending': pending[:5],
+        'stats': {
+            'today': today.count(),
+            'pending': pending.count(),
+            'upcoming': active.filter(appointment_date__gte=now).count(),
+            'to_prescribe': mine.filter(
+                status=Appointment.Status.CONFIRMED, appointment_date__lt=now, prescription='',
+            ).count(),
+        },
     })

@@ -230,3 +230,194 @@ class PatientAppointmentTests(TestCase):
 
         self.client.force_login(self.other)
         self.assertEqual(self.client.get(url).status_code, 404)
+
+
+PDF = b'%PDF-1.4\n%test ordonnance\n'
+
+
+@override_settings(MEDIA_ROOT=MEDIA_TMP)
+class DoctorSpaceTests(TestCase):
+    """Étape 5 : espace médecin (liste, confirmation, annulation, ordonnance)."""
+
+    @classmethod
+    def setUpTestData(cls):
+        cls.doctor = Doctor.objects.create_user(
+            username='dr.a', password=PASSWORD, first_name='Ahmed', last_name='Ben Ali',
+            license_number='100001', phone='22000000',
+        )
+        cls.colleague = Doctor.objects.create_user(
+            username='dr.b', password=PASSWORD, first_name='Sarah', last_name='Trabelsi',
+            license_number='100002', phone='22000001',
+        )
+        cls.patient = Patient.objects.create_user(
+            username='p1', password=PASSWORD, first_name='Ali', last_name='Mansouri',
+            national_id='11111111', phone='55000000', birth_date=date(1990, 1, 1),
+        )
+        cls.day = next_working_day()
+
+    @classmethod
+    def tearDownClass(cls):
+        super().tearDownClass()
+        shutil.rmtree(MEDIA_TMP, ignore_errors=True)   # supprime les PDF de test
+
+    def setUp(self):
+        self.client.force_login(self.doctor)
+
+    def make(self, start, doctor=None, status=Appointment.Status.PENDING):
+        return Appointment.objects.create(
+            doctor=doctor or self.doctor, patient=self.patient,
+            appointment_date=start, status=status, reason='Contrôle',
+        )
+
+    def past(self, status=Appointment.Status.CONFIRMED):
+        return self.make(timezone.now() - timedelta(days=2), status=status)
+
+    def upload(self, appointment, content=PDF, name='scan.pdf'):
+        return self.client.post(
+            reverse('doctor_appointment_detail', args=[appointment.pk]),
+            {'prescription': SimpleUploadedFile(name, content, content_type='application/pdf')},
+        )
+
+    # ----- Accès -----
+
+    def test_only_doctors_can_access(self):
+        url = reverse('doctor_appointment_list')
+        self.client.force_login(self.patient)
+        self.assertEqual(self.client.get(url).status_code, 403)
+        self.client.logout()
+        self.assertRedirects(self.client.get(url), f"{reverse('login')}?next={url}")
+
+    def test_doctor_sees_only_own_appointments(self):
+        mine = self.make(at(self.day, 9))
+        other = self.make(at(self.day, 10), doctor=self.colleague)
+        response = self.client.get(reverse('doctor_appointment_list'))
+        self.assertEqual(list(response.context['page']), [mine])
+        self.assertEqual(self.client.get(reverse('doctor_appointment_detail', args=[other.pk])).status_code, 404)
+
+    def test_filters_period_and_status(self):
+        future = self.make(at(self.day, 9))
+        old = self.past()
+        url = reverse('doctor_appointment_list')
+        self.assertEqual(list(self.client.get(url, {'periode': 'passes'}).context['page']), [old])
+        self.assertEqual(list(self.client.get(url, {'periode': 'tous', 'statut': 'PENDING'}).context['page']), [future])
+        # valeurs inconnues ignorées
+        self.assertEqual(self.client.get(url, {'periode': 'x', 'statut': 'y'}).status_code, 200)
+
+    def test_detail_shows_patient_information(self):
+        appointment = self.make(at(self.day, 9))
+        response = self.client.get(reverse('doctor_appointment_detail', args=[appointment.pk]))
+        self.assertContains(response, '11111111')        # CIN
+        self.assertContains(response, '55000000')        # téléphone
+        self.assertGreaterEqual(response.context['age'], 36)
+
+    # ----- Confirmation -----
+
+    def test_confirm_pending(self):
+        appointment = self.make(at(self.day, 9))
+        url = reverse('doctor_appointment_confirm', args=[appointment.pk])
+        self.assertEqual(self.client.get(url).status_code, 405)          # POST obligatoire
+        self.client.post(url)
+        appointment.refresh_from_db()
+        self.assertEqual(appointment.status, Appointment.Status.CONFIRMED)
+
+    def test_past_pending_can_still_be_confirmed(self):
+        appointment = self.past(status=Appointment.Status.PENDING)
+        self.client.post(reverse('doctor_appointment_confirm', args=[appointment.pk]))
+        appointment.refresh_from_db()
+        self.assertEqual(appointment.status, Appointment.Status.CONFIRMED)
+
+    def test_cancelled_cannot_be_confirmed(self):
+        appointment = self.make(at(self.day, 9), status=Appointment.Status.CANCELLED)
+        self.client.post(reverse('doctor_appointment_confirm', args=[appointment.pk]))
+        appointment.refresh_from_db()
+        self.assertEqual(appointment.status, Appointment.Status.CANCELLED)
+
+    def test_cannot_confirm_colleague_appointment(self):
+        other = self.make(at(self.day, 10), doctor=self.colleague)
+        self.assertEqual(self.client.post(reverse('doctor_appointment_confirm', args=[other.pk])).status_code, 404)
+
+    def test_confirm_next_redirect_is_safe(self):
+        appointment = self.make(at(self.day, 9))
+        url = reverse('doctor_appointment_confirm', args=[appointment.pk])
+        response = self.client.post(url, {'next': 'https://evil.example.com/'})
+        self.assertRedirects(response, reverse('doctor_appointment_detail', args=[appointment.pk]))
+
+    # ----- Annulation -----
+
+    def test_cancel_future_appointment(self):
+        appointment = self.make(at(self.day, 9), status=Appointment.Status.CONFIRMED)
+        url = reverse('doctor_appointment_cancel', args=[appointment.pk])
+        self.assertContains(self.client.get(url), 'Annuler ce rendez-vous ?')
+        self.client.post(url)
+        appointment.refresh_from_db()
+        self.assertEqual(appointment.status, Appointment.Status.CANCELLED)
+
+    def test_cannot_cancel_past_appointment(self):
+        appointment = self.past()
+        self.client.post(reverse('doctor_appointment_cancel', args=[appointment.pk]))
+        appointment.refresh_from_db()
+        self.assertEqual(appointment.status, Appointment.Status.CONFIRMED)
+
+    # ----- Ordonnance -----
+
+    def test_upload_prescription_after_confirmed_consultation(self):
+        appointment = self.past()
+        self.assertRedirects(self.upload(appointment, name='Ali Mansouri CIN 11111111.pdf'),
+                             reverse('doctor_appointment_detail', args=[appointment.pk]))
+        appointment.refresh_from_db()
+        self.assertTrue(appointment.prescription.name.startswith(f'prescriptions/ordonnance_{appointment.pk}_'))
+        self.assertNotIn('Mansouri', appointment.prescription.name)     # nom neutre
+
+        # le patient ET le médecin peuvent télécharger, pas un confrère
+        url = reverse('appointment_prescription', args=[appointment.pk])
+        for user, expected in ((self.doctor, 200), (self.patient, 200), (self.colleague, 404)):
+            self.client.force_login(user)
+            response = self.client.get(url)
+            self.assertEqual(response.status_code, expected)
+            if expected == 200:
+                self.assertEqual(b''.join(response.streaming_content), PDF)
+                response.close()
+
+    def test_upload_refused_before_consultation_or_if_pending(self):
+        for appointment in (self.make(at(self.day, 9), status=Appointment.Status.CONFIRMED),
+                            self.past(status=Appointment.Status.PENDING)):
+            self.upload(appointment)
+            appointment.refresh_from_db()
+            self.assertFalse(appointment.prescription)
+
+    def test_upload_rejects_non_pdf(self):
+        appointment = self.past()
+        response = self.upload(appointment, content=b'MZ fake executable', name='virus.pdf')
+        self.assertIn('prescription', response.context['form'].errors)
+        response = self.upload(appointment, content=PDF, name='ordonnance.txt')
+        self.assertIn('prescription', response.context['form'].errors)
+        response = self.client.post(reverse('doctor_appointment_detail', args=[appointment.pk]), {})
+        self.assertIn('prescription', response.context['form'].errors)
+        appointment.refresh_from_db()
+        self.assertFalse(appointment.prescription)
+
+    def test_upload_rejects_too_large_file(self):
+        appointment = self.past()
+        big = PDF + b'0' * (5 * 1024 * 1024)
+        self.assertIn('prescription', self.upload(appointment, content=big).context['form'].errors)
+
+    def test_replacing_prescription_deletes_old_file(self):
+        appointment = self.past()
+        self.upload(appointment)
+        appointment.refresh_from_db()
+        old_name = appointment.prescription.name
+        storage = appointment.prescription.storage
+        self.upload(appointment, content=PDF + b'v2')
+        appointment.refresh_from_db()
+        self.assertNotEqual(appointment.prescription.name, old_name)
+        self.assertFalse(storage.exists(old_name))
+
+    # ----- Tableau de bord -----
+
+    def test_dashboard_counters(self):
+        self.make(at(self.day, 9))                                    # à confirmer
+        self.make(at(self.day, 10), status=Appointment.Status.CONFIRMED)
+        self.past()                                                   # sans ordonnance
+        self.make(at(self.day, 11), doctor=self.colleague)            # pas à lui
+        stats = self.client.get(reverse('doctor_dashboard')).context['stats']
+        self.assertEqual((stats['pending'], stats['upcoming'], stats['to_prescribe']), (1, 2, 1))

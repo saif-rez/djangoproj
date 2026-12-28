@@ -1,14 +1,16 @@
 from datetime import date
 
 from django.contrib import messages
+from django.contrib.auth.decorators import login_required
 from django.db import IntegrityError, transaction
+from django.db.models import Q
 from django.http import FileResponse, Http404
 from django.shortcuts import get_object_or_404, redirect, render
 from django.utils import timezone
 from django.views.decorators.http import require_http_methods
 
 from AccountApp.models import Doctor
-from AccountApp.roles import patient_required
+from AccountApp.roles import is_doctor, is_patient, patient_required
 
 from .forms import AppointmentForm
 from .models import Appointment
@@ -146,11 +148,19 @@ def appointment_cancel(request, pk):
     return render(request, 'appointments/appointment_cancel.html', {'appointment': appointment})
 
 
-@patient_required
+@login_required
 def appointment_prescription(request, pk):
-    """Téléchargement de l'ordonnance : uniquement par le patient
-    concerné (les fichiers médicaux ne sont pas publics dans /media/)."""
-    appointment = _own_appointment(request, pk)
+    """Téléchargement de l'ordonnance, réservé au patient ET au médecin du
+    rendez-vous (les fichiers médicaux ne sont pas publics dans /media/).
+    Tout autre utilisateur reçoit une 404, comme si le RDV n'existait pas."""
+    user = request.user
+    owner = Q(pk__in=[])                       # aucun RDV par défaut
+    if is_patient(user):
+        owner |= Q(patient=user.patient)
+    if is_doctor(user):
+        owner |= Q(doctor=user.doctor)
+    appointment = get_object_or_404(Appointment.objects.filter(owner), pk=pk)
+
     if not appointment.prescription:
         raise Http404("Aucune ordonnance pour ce rendez-vous.")
     return FileResponse(

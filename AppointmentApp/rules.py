@@ -122,3 +122,31 @@ def can_patient_cancel(appointment):
         appointment.status in ACTIVE_STATUSES
         and appointment.appointment_date - timezone.now() >= CANCELLATION_DELAY
     )
+
+
+# ---------------------------------------------------------------------
+# Règles côté médecin (étape 5)
+# ---------------------------------------------------------------------
+
+PRESCRIPTION_MAX_SIZE = 5 * 1024 * 1024   # 5 Mo
+
+
+def can_doctor_confirm(appointment):
+    """Seul un RDV « En attente » peut être confirmé. Un RDV passé reste
+    confirmable (l'énoncé exige qu'un RDV passé reste modifiable)."""
+    return appointment.status == Appointment.Status.PENDING
+
+
+def can_doctor_cancel(appointment):
+    """Le médecin peut annuler un RDV en attente ou confirmé tant qu'il
+    n'a pas eu lieu (pas de délai de 24 h, contrairement au patient)."""
+    return appointment.status in ACTIVE_STATUSES and appointment.appointment_date > timezone.now()
+
+
+def can_upload_prescription(appointment):
+    """L'ordonnance est déposée APRÈS la consultation (énoncé) : le RDV
+    doit être confirmé et son heure de début atteinte."""
+    return (
+        appointment.status == Appointment.Status.CONFIRMED
+        and appointment.appointment_date <= timezone.now()
+    )

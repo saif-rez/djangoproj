@@ -1,0 +1,95 @@
+{% extends 'base.html' %}
+
+{% block title %}Mes consultations{% endblock %}
+
+{% block content %}
+<section class="page-hero">
+    <div class="container">
+        <nav class="breadcrumb" aria-label="Fil d'Ariane">
+            <a href="{% url 'doctor_dashboard' %}">Espace médecin</a> <span aria-hidden="true">/</span>
+            <span aria-current="page">Rendez-vous</span>
+        </nav>
+        <h1 class="page-title">Mes rendez-vous</h1>
+        <p class="page-intro">Confirmez les demandes, consultez les dossiers et déposez les ordonnances.</p>
+    </div>
+</section>
+
+<section class="section section-tight">
+    <div class="container">
+
+        <!-- Filtres (GET) : période + statut -->
+        <nav class="filter-chips" aria-label="Période">
+            {% for key, label in periods.items %}
+                <a href="?periode={{ key }}{% if status %}&amp;statut={{ status }}{% endif %}"
+                   class="chip{% if key == period %} is-active{% endif %}">{{ label }}</a>
+            {% endfor %}
+        </nav>
+        <nav class="filter-chips filter-chips-sm" aria-label="Statut">
+            <a href="?periode={{ period }}" class="chip{% if not status %} is-active{% endif %}">Tous statuts</a>
+            {% for value, label in statuses %}
+                <a href="?periode={{ period }}&amp;statut={{ value }}"
+                   class="chip{% if value == status %} is-active{% endif %}">{{ label }}</a>
+            {% endfor %}
+        </nav>
+
+        <p class="result-count">{{ page.paginator.count }} rendez-vous</p>
+
+        {% if page.object_list %}
+            <div class="table-wrap">
+                <table class="table">
+                    <thead>
+                        <tr>
+                            <th scope="col">Date</th>
+                            <th scope="col">Patient</th>
+                            <th scope="col">Motif</th>
+                            <th scope="col">Statut</th>
+                            <th scope="col">Ordonnance</th>
+                            <th scope="col"><span class="visually-hidden">Actions</span></th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for rdv in page %}
+                            <tr>
+                                <td data-label="Date">
+                                    <div>
+                                        <strong>{{ rdv.appointment_date|date:"d/m/Y" }}</strong>
+                                        <span class="muted">{{ rdv.appointment_date|time:"H:i" }} · {{ rdv.duration_minutes }} min</span>
+                                    </div>
+                                </td>
+                                <td data-label="Patient">{{ rdv.patient.first_name }} {{ rdv.patient.last_name }}</td>
+                                <td data-label="Motif" class="cell-reason">{{ rdv.reason|truncatechars:60 }}</td>
+                                <td data-label="Statut"><span class="status status-{{ rdv.status|lower }}">{{ rdv.get_status_display }}</span></td>
+                                <td data-label="Ordonnance">{% if rdv.prescription %}<span class="tag">PDF déposé</span>{% else %}<span class="muted">—</span>{% endif %}</td>
+                                <td class="cell-actions">
+                                    {% if rdv.can_confirm %}
+                                        <form method="post" action="{% url 'doctor_appointment_confirm' rdv.pk %}">
+                                            {% csrf_token %}
+                                            <input type="hidden" name="next" value="{{ request.get_full_path }}">
+                                            <button type="submit" class="btn btn-primary btn-sm">Confirmer</button>
+                                        </form>
+                                    {% endif %}
+                                    <a href="{% url 'doctor_appointment_detail' rdv.pk %}" class="btn btn-outline btn-sm">Ouvrir</a>
+                                </td>
+                            </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        {% else %}
+            <div class="panel empty-panel"><p class="muted">Aucun rendez-vous pour ces critères.</p></div>
+        {% endif %}
+
+        {% if page.has_other_pages %}
+            <nav class="pagination" aria-label="Pagination">
+                {% if page.has_previous %}
+                    <a href="?{{ querystring }}&amp;page={{ page.previous_page_number }}" class="btn btn-outline">← Précédent</a>
+                {% endif %}
+                <span class="muted">Page {{ page.number }} sur {{ page.paginator.num_pages }}</span>
+                {% if page.has_next %}
+                    <a href="?{{ querystring }}&amp;page={{ page.next_page_number }}" class="btn btn-outline">Suivant →</a>
+                {% endif %}
+            </nav>
+        {% endif %}
+    </div>
+</section>
+{% endblock %}
